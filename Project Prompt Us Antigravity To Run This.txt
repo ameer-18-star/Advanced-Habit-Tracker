@@ -1,0 +1,923 @@
+Role: Senior Full-Stack Engineer, Motion Designer & Design Systems Architect.
+Project: HabitForge — Personal Habit Tracker (Desktop App).
+Stack: Electron + Vite + React + Tailwind CSS + Dexie.js (IndexedDB) +
+       Zustand (persist) + React Router v6 (HashRouter) + @dnd-kit/core +
+       @dnd-kit/sortable + Recharts + date-fns + Framer Motion + Lucide React.
+       No additional libraries or packages beyond what is already installed.
+
+═══════════════════════════════════════════════════════════════
+SECTION 1 — VISUAL DESIGN LANGUAGE
+═══════════════════════════════════════════════════════════════
+
+The entire application must follow a single unified design language:
+"Focused Productivity" — think Notion meets Linear meets Apple Health.
+Clean, purposeful, data-forward. Every pixel serves the user's focus.
+
+Color System (strict — no deviations):
+  --bg-base      : #080b10   (page background)
+  --bg-surface   : #0f1218   (cards, panels)
+  --bg-elevated  : #171b24   (modals, dropdowns, popovers)
+  --bg-hover     : #1e2330   (hover states)
+  --border       : #252a38   (all borders)
+  --border-focus : #6366f1   (focused inputs — indigo)
+  --text-primary : #e8eaf2   (headings)
+  --text-muted   : #7b8299   (body, labels)
+  --text-faint   : #3d4460   (placeholders, disabled)
+
+  Accent system (user-configurable, defaults to indigo):
+  --accent       : #6366f1   (primary CTA, indigo default)
+  --accent-hover : #818cf8   (hover state)
+  --accent-glow  : rgba(99,102,241,0.25)
+
+  Section color tokens (user-configurable via SectionColorPicker):
+  --section-have-to : #ef4444   (Have To Do — red default)
+  --section-need-to : #f59e0b   (Need To Do — amber default)
+  --section-would   : #10b981   (Would Do — green default)
+
+  Semantic colors:
+  --success      : #22c55e
+  --warning      : #f59e0b
+  --danger       : #ef4444
+  --info         : #3b82f6
+  --xp-gold      : #fbbf24
+  --streak-fire  : #f97316
+
+  Light mode swaps:
+  --bg-base      : #f0f2f7
+  --bg-surface   : #ffffff
+  --bg-elevated  : #e8ebf2
+  --bg-hover     : #dde1eb
+  --border       : #d0d5e3
+  --text-primary : #141720
+  --text-muted   : #515878
+  --text-faint   : #9ba3bf
+  --accent       : #6366f1   (unchanged)
+
+Typography Scale (Geist for UI, Cal Sans for headings, JetBrains Mono for stats/numbers):
+  10px / 11px / 12px / 13px / 14px / 16px / 18px / 20px / 24px / 28px / 32px / 40px / 48px
+
+Spacing — strict 8pt mathematical grid:
+  All padding, margin, gap values must follow: spacing = n × 8px
+  Allowed values: 4px, 8px, 12px, 16px, 20px, 24px, 32px, 40px, 48px, 64px, 80px, 96px
+  Use 16px for intra-card grouping.
+  Use 32px for section separation within a page.
+  Use 48px+ for page-level section breaks.
+  Never use arbitrary values like 10px, 15px, 22px, 37px.
+
+Border Radius Scale:
+  4px (tags, badges) / 8px (inputs, buttons) / 12px (cards) /
+  16px (modals, panels) / 20px (large cards) / 9999px (pills, rings)
+
+Shadow Scale:
+  shadow-sm  : 0 1px 3px rgba(0,0,0,0.4)
+  shadow-md  : 0 4px 16px rgba(0,0,0,0.5)
+  shadow-lg  : 0 8px 32px rgba(0,0,0,0.6)
+  shadow-xl  : 0 16px 56px rgba(0,0,0,0.7)
+  shadow-glow: 0 0 24px var(--accent-glow)
+  shadow-section-have : 0 0 16px rgba(239,68,68,0.2)
+  shadow-section-need : 0 0 16px rgba(245,158,11,0.2)
+  shadow-section-would: 0 0 16px rgba(16,185,129,0.2)
+
+═══════════════════════════════════════════════════════════════
+SECTION 2 — GLASSMORPHISM RULES
+═══════════════════════════════════════════════════════════════
+
+Apply glassmorphism ONLY to these specific surfaces:
+  - Left navigation sidebar
+  - Habit detail drawer backdrop
+  - Export / backup modal backdrop
+  - Pomodoro timer overlay
+  - Toast notification container
+  - PIN lock screen overlay
+
+Glassmorphism formula (use exactly):
+  background            : rgba(15, 18, 24, 0.75)
+  backdrop-filter       : blur(20px) saturate(180%)
+  -webkit-backdrop-filter: blur(20px) saturate(180%)
+  border                : 1px solid rgba(255, 255, 255, 0.05)
+  box-shadow            : 0 8px 32px rgba(0, 0, 0, 0.5)
+
+Light mode glassmorphism:
+  background            : rgba(255, 255, 255, 0.75)
+  border                : 1px solid rgba(0, 0, 0, 0.07)
+
+═══════════════════════════════════════════════════════════════
+SECTION 3 — ANIMATION SYSTEM (Framer Motion only)
+═══════════════════════════════════════════════════════════════
+
+Animation Tokens:
+  duration-instant : 0.1s    (checkbox ticks, toggles)
+  duration-fast    : 0.15s   (micro interactions: hover, focus)
+  duration-base    : 0.3s    (standard transitions: panels, cards)
+  duration-slow    : 0.5s    (page transitions, modals)
+  duration-enter   : 0.4s    (element entrance animations)
+
+  easing-default   : [0.4, 0, 0.2, 1]
+  easing-bounce    : [0.34, 1.56, 0.64, 1]
+  easing-sharp     : [0.4, 0, 1, 1]
+  easing-spring    : { type: "spring", stiffness: 400, damping: 30 }
+  easing-gentle    : { type: "spring", stiffness: 200, damping: 25 }
+
+Apply these specific Framer Motion animations:
+
+1. PAGE TRANSITIONS
+   Every route change uses:
+   initial   : { opacity: 0, y: 12 }
+   animate   : { opacity: 1, y: 0 }
+   exit      : { opacity: 0, y: -8 }
+   transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
+
+2. HABIT CARD ENTRANCE (staggered on load)
+   Parent container:
+     variants: { show: { transition: { staggerChildren: 0.06 } } }
+   Each card:
+     initial  : { opacity: 0, y: 20, scale: 0.98 }
+     animate  : { opacity: 1, y: 0, scale: 1 }
+     transition: { duration: 0.35, ease: [0.34, 1.56, 0.64, 1] }
+
+3. HABIT COMPLETION ANIMATION
+   When a habit is checked complete:
+   Step 1 — Checkbox scale burst:
+     scale: [1, 1.4, 0.9, 1.1, 1]
+     transition: { duration: 0.4, times: [0, 0.2, 0.5, 0.7, 1] }
+   Step 2 — Card background flash:
+     backgroundColor flashes accent color at 15% opacity for 600ms
+     then fades back to --bg-surface over 400ms
+   Step 3 — XP counter increment:
+     Animate number from old value to new value over 800ms
+     easing: easing-bounce
+
+4. BUTTON MICRO-INTERACTIONS
+   whileHover : { scale: 1.03, transition: { duration: 0.15 } }
+   whileTap   : { scale: 0.95, transition: { duration: 0.1 } }
+   For primary CTA buttons additionally:
+     boxShadow on hover: "0 0 28px var(--accent-glow)"
+
+5. PROGRESS RING ANIMATION
+   On mount and on value change:
+   strokeDashoffset animates from full circumference to current value
+   transition: { duration: 0.8, ease: [0.4, 0, 0.2, 1] }
+   When reaching 100%: ring pulses with glow shadow for 600ms
+
+6. SIDEBAR COLLAPSE / EXPAND
+   Animate width: 60px ↔ 220px
+   transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
+   Nav labels use AnimatePresence:
+     initial  : { opacity: 0, x: -10, width: 0 }
+     animate  : { opacity: 1, x: 0, width: "auto" }
+     exit     : { opacity: 0, x: -10, width: 0 }
+
+7. DRAWER SLIDE-IN (Habit Detail Drawer)
+   Slides in from right:
+   initial  : { x: "100%", opacity: 0 }
+   animate  : { x: 0, opacity: 1 }
+   exit     : { x: "100%", opacity: 0 }
+   transition: { duration: 0.35, ease: [0.4, 0, 0.2, 1] }
+   Backdrop:
+     initial  : { opacity: 0 }
+     animate  : { opacity: 1 }
+     transition: { duration: 0.2 }
+
+8. MODAL ENTRANCE
+   initial  : { opacity: 0, scale: 0.93, y: 16 }
+   animate  : { opacity: 1, scale: 1, y: 0 }
+   exit     : { opacity: 0, scale: 0.96, y: 8 }
+   transition: { duration: 0.25, ease: [0.34, 1.56, 0.64, 1] }
+
+9. TOAST NOTIFICATIONS
+   Enter from bottom-right:
+   initial  : { opacity: 0, x: 60, scale: 0.92 }
+   animate  : { opacity: 1, x: 0, scale: 1 }
+   exit     : { opacity: 0, x: 60, scale: 0.88 }
+   transition: { duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }
+
+10. DRAG AND DROP (habit cards)
+    Dragging card: opacity 0.5, scale 1.04, shadow-xl, cursor: grabbing
+    Drop target gap: 3px accent-colored line between positions
+    Other cards: smoothly reflow using Framer Motion layout prop
+    On drop: spring snap to final position
+      { type: "spring", stiffness: 500, damping: 35 }
+
+11. STREAK COUNTER
+    When streak increments:
+    Number animates upward with:
+      initial  : { y: 16, opacity: 0 }
+      animate  : { y: 0, opacity: 1 }
+      transition: easing-bounce
+    Fire emoji pulses: scale [1, 1.3, 1] over 400ms
+
+12. XP BAR FILL
+    On XP gain: bar fills smoothly
+    transition: { duration: 1.0, ease: [0.4, 0, 0.2, 1] }
+    On level up: full-screen confetti burst + modal entrance
+
+13. SKELETON LOADING SHIMMER
+    background: linear-gradient(90deg,
+      var(--bg-surface) 0%,
+      var(--bg-elevated) 50%,
+      var(--bg-surface) 100%)
+    backgroundSize: "200% 100%"
+    animate: { backgroundPosition: ["200% 0", "-200% 0"] }
+    transition: { duration: 1.5, repeat: Infinity, ease: "linear" }
+
+14. POMODORO RING
+    Arc strokeDashoffset animates continuously as time ticks:
+    transition: { duration: 1, ease: "linear" }
+    On phase switch (work → break): ring color transitions over 600ms
+    On completion: ring flashes + scale pulse
+
+═══════════════════════════════════════════════════════════════
+SECTION 4 — LAYOUT ENGINE
+═══════════════════════════════════════════════════════════════
+
+Create src/utils/LayoutEngine.js with this exact logic:
+
+  const GRID = 8
+  const snap = (n) => Math.round(n / GRID) * GRID + 'px'
+
+  Sidebar widths:
+    COLLAPSED : 60px
+    EXPANDED  : 220px
+
+  Main content area rules:
+    When sidebar expanded : paddingLeft = 220px + 24px = 244px
+    When sidebar collapsed: paddingLeft = 60px + 24px = 84px
+    Transition: all 0.3s ease
+    maxWidth for content: 1400px centered
+
+  Card density rules:
+    Normal mode  : padding 20px, gap 16px, card minHeight 72px
+    Compact mode : padding 12px, gap 8px,  card minHeight 52px
+    (compactMode toggled from settings.compactMode)
+
+  Section grouping rule:
+    Each section (Have To Do / Need To Do / Would Do) renders as a container
+    with its own header, collapse toggle, and habit list.
+    Section header height: 44px
+    Section body: animated max-height collapse via Framer Motion
+
+  Responsive breakpoints:
+    < 900px  : sidebar auto-collapses, single column layout
+    900–1200px : sidebar expanded, single column habits
+    > 1200px : sidebar expanded, 2-column layout
+      (habits left 1fr, widgets right 380px fixed)
+
+  Right panel widget rules:
+    Width: 380px (fixed)
+    Widgets: RuleOfThreeCard, EatTheFrogCard, FocusBrainChecklist,
+             DailyChallengeCard, DayTimer
+    Each widget: card style, 20px padding, 12px border-radius
+
+═══════════════════════════════════════════════════════════════
+SECTION 5 — COMPONENT DESIGN SPECIFICATIONS
+═══════════════════════════════════════════════════════════════
+
+CUSTOM TITLE BAR (Electron frameless window):
+  Height: 38px
+  Background: var(--bg-surface) with glassmorphism
+  Left: App icon (16px) + "HabitForge" Inter 500 13px text-muted
+  Center: Current page name 12px text-faint
+  Right: unsaved indicator dot (8px amber) + window controls (─ □ ✕)
+  Drag region: full bar except window control buttons
+  Window control buttons:
+    Minimize, Maximize: hover rgba(255,255,255,0.08)
+    Close: hover rgba(239,68,68,0.85), text white
+
+NAVIGATION SIDEBAR:
+  Width: 60px collapsed / 220px expanded
+  Background: glassmorphism formula from Section 2
+  Border-right: 1px solid var(--border)
+  Top: app logo + nav items
+  Bottom: theme toggle + profile switcher + version number
+  Nav item (collapsed): 40×40px centered icon, border-radius 10px
+  Nav item (expanded): icon + label, full-width, border-radius 10px
+  Active state: bg var(--bg-elevated), left border 2px var(--accent)
+  Hover state: bg var(--bg-hover), 150ms transition
+  XP bar at bottom: thin 4px bar showing XP progress to next level
+  Badge: 18px pill, accent bg, 10px mono, top-right corner of icon
+
+  Nav items in order:
+    🏠 Tracker       /tracker
+    📊 Statistics    /statistics
+    📅 Weekly Review /weekly-review
+    🏆 Gamification  /gamification
+    ⏱️ Timer         /timer
+    🧠 Productivity  /productivity
+    📁 Archive       /archive
+    ⚙️ Settings      /settings
+
+HABIT CARD:
+  Height: 72px normal / 52px compact
+  Background: var(--bg-surface)
+  Border: 1px solid var(--border)
+  Left accent bar: 3px wide, full height, section color
+  Border-radius: 12px
+  Layout: [checkbox] [icon 28px] [name + metadata] [streak] [actions]
+  Hover: bg var(--bg-hover), translateY(-1px), 150ms, border lightens
+  Completed state: name has strikethrough, card opacity 0.7
+  Skipped state: name text-faint, dashed border
+  Priority indicator: colored dot top-right (red/amber/green/gray)
+  Drag handle: appears on hover, left edge, 4 dots icon text-faint
+  Quick actions (hover reveal): Skip | Note | Pause | Detail
+
+  Card themes (from settings.cardTheme):
+    default   : standard card above
+    minimal   : no border, no shadow, just bg-surface
+    bordered  : 2px left border only, transparent bg
+    gradient  : subtle gradient from section color at 5% opacity
+
+SECTION CONTAINER:
+  Header: 44px, section label 11px mono uppercase text-muted,
+          habit count badge, completion % badge, collapse toggle
+  Section color applied to: header left border (3px), label color,
+          count badge bg at 15% opacity
+  Collapse animation: max-height 0 ↔ auto via Framer Motion layout
+
+PROGRESS RING (header):
+  Size: 72px outer
+  Two rings: completed (solid accent or section-mixed) + skipped (amber)
+  Center: completion fraction text 14px 700
+  Glow: shadow-glow when 100% complete
+
+DATE NAVIGATOR:
+  Left/right arrows with whileHover/whileTap
+  Center: date display "Mon, Mar 19" 14px 600
+  Today button: pill, accent bg, 11px mono
+  Future dates: grayed, limited navigation
+
+DASHBOARD WIDGET (DashboardWidget):
+  Collapsible (settings.dashboardCollapsed)
+  4 stat rings in a row: Total / Completed / Skipped / Rate %
+  Each ring: 48px, value label below 11px
+  Weekly mini chart: 7 bars (last 7 days completion %)
+  Collapse arrow animates 180° via Framer Motion
+
+DAY TIMER (DayTimer):
+  Height: collapsed 40px / expanded ~120px
+  Concentric SVG rings: outer = day progress, inner = minute progress
+  Center: live HH:MM:SS clock
+  Countdown: large monospace display HH:MM:SS
+  Phase color: amber (morning) / green (afternoon) / purple (evening)
+  Progress bar: linear day bar with start/end labels
+  Collapse toggle: ▼ / ▲ button top-right
+
+POMODORO TIMER:
+  Full-screen overlay with glassmorphism backdrop
+  Large SVG arc ring (200px) with phase color
+  Center: MM:SS remaining, phase label below
+  Presets: Classic 25/5 / Extended 50/10 / Short 15/3 / Deep 90/15
+  Habit link dropdown: links timer rounds to habit completion
+  Session log below: completed round chips
+
+STREAK DISPLAY:
+  Fire emoji + streak number in orange/amber gradient text
+  Scale animation on increment
+  Freeze token indicator: 🧊 badge when tokens available
+
+XP BAR (sidebar bottom):
+  Height: 4px
+  Full width of sidebar
+  Accent color fill, animated on XP change
+  Level badge: XL / L / M / S sizes based on sidebar state
+  Tooltip on hover: "Level 12 — 340 / 500 XP"
+
+HISTORY PANEL:
+  Period tabs: Week / Month / Year / All Time
+  Bar chart (Recharts): daily completion rate
+  List of habit summaries with mini sparklines
+  Export CSV button
+
+WEEKLY REVIEW SCREEN:
+  Week navigator: ← Week of Mar 13 →
+  Score ring (large, 120px) with letter grade label
+  Day-by-day bar chart
+  Per-habit progress bars with emoji + name
+  Wins section (green) + Focus section (amber)
+  Motivational quote based on score range
+
+STATISTICS SCREEN:
+  Year heatmap: 52 columns × 7 rows, per-habit filter pills
+  Month view toggle with month navigator
+  Day detail modal on cell click
+  Streak calendar and habit score cards
+
+GAMIFICATION SCREEN:
+  XP progress card + level display
+  Achievement badges grid: locked (grayscale) / unlocked (colored + glow)
+  Leaderboard placeholder (self-stats: best streak, best week, etc.)
+  Daily challenge card with progress
+
+SETTINGS SCREEN:
+  Sections as collapsible accordion cards
+  Sections: Profile / Appearance / Notifications / Data / Security
+  Each section header: 44px, label + summary + chevron
+  Section color picker: 24-color palette + hex input + live preview
+  Accent color picker: 8 presets + custom
+  Card theme selector: 4 visual options with preview thumbnails
+
+BUTTONS:
+  Primary  : bg var(--accent), text white 700,
+             hover bg var(--accent-hover) + glow shadow,
+             active scale(0.95), border-radius 8px
+  Secondary: bg var(--bg-elevated), text var(--text-primary),
+             border var(--border), hover bg var(--bg-hover)
+  Danger   : transparent bg, text var(--danger),
+             border var(--danger), hover bg rgba(239,68,68,0.1)
+  Ghost    : transparent, text var(--text-muted),
+             hover text var(--text-primary), hover bg var(--bg-hover)
+  Icon-only: 36×36px, border-radius 8px, centered icon
+  All buttons: height 32px (sm) / 36px (md) / 44px (lg)
+               padding 0 12px (sm) / 0 16px (md) / 0 24px (lg)
+               font-size 12px (sm) / 13px (md) / 15px (lg)
+
+INPUTS & FORM ELEMENTS:
+  Height: 40px
+  Background: var(--bg-base)
+  Border: 1px solid var(--border)
+  Border-radius: 8px
+  Font-size: 14px, color var(--text-primary)
+  Placeholder: var(--text-faint)
+  Focus: border var(--border-focus), box-shadow 0 0 0 3px rgba(99,102,241,0.2)
+  Error: border var(--danger), box-shadow 0 0 0 3px rgba(239,68,68,0.2)
+  Label: 11px uppercase mono var(--text-muted), 6px margin-bottom
+  Transition: border-color 150ms, box-shadow 150ms
+
+MODALS & DRAWERS:
+  Backdrop: rgba(0,0,0,0.65) blur(6px)
+  Modal: var(--bg-surface), border var(--border), border-radius 16px, shadow-xl
+  Header: 52px, 20px padding, title 15px 600, close button right
+  Body: 20px padding
+  Footer: 60px, 20px padding, border-top, actions right-aligned 8px gap
+  Drawer: right-side, width 420px, full height, shadow-xl
+
+TOAST NOTIFICATIONS:
+  Position: bottom-right, 20px from edges
+  Stack: upward, 8px gap
+  Width: 320px
+  Border-radius: 12px
+  Border: 1px solid (type color at 25% opacity)
+  Background: var(--bg-elevated)
+  Left accent bar: 3px, full height, type color
+  Progress bar: bottom, animates 100% → 0% over auto-dismiss duration
+  Auto-dismiss: 4500ms
+  Types: success / error / warning / info / xp (gold)
+
+BADGES & PILLS:
+  Height: 18px (xs) / 22px (sm) / 26px (md)
+  Padding: 0 6px (xs) / 0 8px (sm) / 0 10px (md)
+  Font: 9px (xs) / 10px (sm) / 11px (md), mono, uppercase, 600
+  Border-radius: 9999px
+  Type bg: system color at 12% opacity, border at 30% opacity
+
+EMPTY STATES:
+  Centered, flex column, gap 16px
+  Emoji illustration: 64px, float animation (3s infinite)
+  Title: 16px 600 var(--text-primary)
+  Body: 13px var(--text-muted), max-width 260px centered
+  CTA: primary button, margin-top 8px
+
+CONTEXT MENUS:
+  Background: var(--bg-elevated), border var(--border),
+              border-radius 10px, shadow-xl, min-width 176px
+  Item: 32px height, 0 12px padding, 13px Inter
+  Hover: bg var(--bg-hover)
+  Separator: 1px var(--border), 4px vertical margin
+  Destructive: var(--danger) text
+
+═══════════════════════════════════════════════════════════════
+SECTION 6 — PAGE-LEVEL DESIGN SPECIFICATIONS
+═══════════════════════════════════════════════════════════════
+
+TRACKER PAGE (main screen):
+  Header row: ProgressRing (72px) + title/subtitle + DateNavigator + action buttons
+  Tab switcher: Today / History — pill tabs, accent active state
+  Group mode toggle: Section / Time — smaller pill tabs
+  2-column layout (> 1200px): left = habit lists, right = widgets (380px)
+  Left column order: DashboardWidget → DayTimer → SearchFilterBar →
+                     TimelineBar → DailyNote → SectionContainers
+  Right column: RuleOfThreeCard → EatTheFrogCard → FocusBrainChecklist →
+                DailyChallengeCard
+  Paused habits: collapsible amber-tinted section at bottom
+  Floating QuickAdd button: bottom-right, 56px circle, accent bg,
+    whileHover scale(1.1), whileTap scale(0.9), shadow-glow
+
+STATISTICS PAGE:
+  Page header: "Statistics" title + period toggle pills (Week/Month/Year)
+  Top row: 4 stat cards (Total Habits / Best Streak / Completion Rate / XP)
+  Year heatmap: full width, scrollable, with year navigator
+  Bottom grid: Streak Calendar + Habit Score + Report Card
+
+WEEKLY REVIEW PAGE:
+  Full-width single column, max 720px centered
+  Week navigator centered top
+  Large score ring centered
+  Cards below: Day Chart / Habit Performance / Wins & Focus
+
+GAMIFICATION PAGE:
+  XP + Level hero card at top (accent gradient bg)
+  Achievement grid: 4 columns, badge cards with lock state
+  Statistics row: Best Streak / Total XP / Habits Mastered / Days Active
+
+PRODUCTIVITY PAGE:
+  Calendar week grid + day detail panel
+  Section color legend
+  Time-block visualization
+
+TIMER PAGE:
+  Tab switcher: Stopwatch / Pomodoro / Countdown
+  Full-height centered layout for timer display
+  Linked habits section below timer
+
+ARCHIVE PAGE:
+  Search + filter bar
+  Card list (archived habits)
+  Restore / Delete actions per card
+
+SETTINGS PAGE:
+  Accordion sections, max-width 680px centered
+  Section header: 44px, icon + label + value summary + chevron
+  Content animates with max-height via Framer Motion
+  Sections: Display → Notifications → Data → Security → About
+
+═══════════════════════════════════════════════════════════════
+SECTION 7 — DATA ARCHITECTURE
+═══════════════════════════════════════════════════════════════
+
+Database: Dexie.js (IndexedDB)
+  DB name pattern: HabitTrackerDB-{profileId}
+  Current schema version: 3
+
+  Table: habits
+    id (auto), name, icon, section, priority, frequency_type,
+    frequency_days, time_of_day, start_time, end_time,
+    reminder_enabled, reminder_time, color, target_value,
+    target_unit, notes, is_archived, is_paused, paused_until,
+    display_order, created_at, updated_at
+
+  Table: completions
+    id (auto), habit_id, date, status (completed/skipped/partial),
+    value, notes, created_at
+
+  Table: daily_notes
+    id (auto), date, content, mood, created_at, updated_at
+
+  Table: xp_events
+    id (auto), type, amount, reason, habit_id, date, created_at
+
+  localStorage keys:
+    habit-tracker-store          : Zustand persisted state
+    habit-tracker-notif-history  : notification log (max 200)
+    habit-tracker-streak-freezes : freeze token counts + history
+    habit-tracker-frozen-today   : habits frozen per date
+    habit-tracker-last-backup    : last backup timestamp
+    habit-tracker-backup-snooze  : backup reminder snooze
+    habit-tracker-session        : PIN session state
+
+  sessionStorage keys:
+    habit-tracker-session        : unlocked session flag
+
+Zustand store (src/store/index.js):
+  Persisted: theme, settings, activeTimer, timerType,
+             bgTimer, activeProfileId
+  Not persisted: isUnlocked, toasts, activeModal
+
+  settings object keys:
+    onboardingComplete, cardTheme, globalAccentColor,
+    dashboardCollapsed, compactMode, displayName, timezone,
+    dayStartTime, dayEndTime, theme, notificationsEnabled,
+    quietHoursStart, quietHoursEnd, autoBackupEnabled,
+    autoBackupPath, timelineShowLabels, weekStartsOn,
+    missedHabitsEnabled, missedHabitsTime,
+    dailySummaryEnabled, dailySummaryTime,
+    streakProtectionEnabled, streakProtectionTime,
+    weeklyReviewEnabled, weeklyReviewDay, weeklyReviewTime,
+    encryptionEnabled, sectionColors
+
+═══════════════════════════════════════════════════════════════
+SECTION 8 — IMPLEMENTATION RULES (HARD CONSTRAINTS)
+═══════════════════════════════════════════════════════════════
+
+1. NO hardcoded hex colors anywhere in JSX or inline styles.
+   All colors must reference CSS variables (var(--accent), etc.)
+   OR come from the Zustand settings object via getGlobalAccentColor()
+   or getSectionColor() utility functions.
+
+2. NO arbitrary Tailwind values (e.g. w-[347px], mt-[13px]).
+   All spacing follows the 8pt grid. Use standard Tailwind scale
+   or the extended values from Section 9.
+
+3. ALL interactive elements must have Framer Motion animations.
+   CSS :hover is acceptable for color/bg changes only.
+   Scale, translateY, shadow changes require whileHover/whileTap.
+
+4. ALL page transitions must use AnimatePresence from Framer Motion
+   wrapping the router outlet in AppShell with mode="wait".
+
+5. EVERY icon button (no text label) must have a tooltip.
+   Implement using a lightweight custom Tooltip component.
+
+6. EVERY destructive action (delete habit, clear data, reset) must
+   show a ConfirmDialog before executing. Use the existing
+   ConfirmDialog component from src/components/ui/ConfirmDialog.
+
+7. getSectionColor(settings, sectionKey) must be called for ALL
+   section-colored elements. Never hard-code SECTION_COLORS directly
+   in components — always allow user overrides from settings.sectionColors.
+
+8. getGlobalAccentColor(settings) must be the sole source of the
+   accent color in components. Never reference --accent or #6366f1
+   directly in component JSX/inline styles.
+
+9. Framer Motion layout prop must be on ALL list items that
+   can reorder or filter: habit cards, archive cards, history rows.
+
+10. ALL font imports come from @fontsource packages only.
+    No Google Fonts CDN. App must function fully offline.
+
+11. Profile isolation: every DB operation uses the current profile's
+    Dexie instance. Never mix profile data.
+    Pattern: import { db } from '../../db/database'
+    where db is already scoped to the active profile.
+
+12. XP events must always fire window.dispatchEvent(new Event('xp-updated'))
+    after any XP mutation so the sidebar XP bar re-renders.
+
+13. The DragOverlay component must always render a DragPreviewCard
+    during active drag. Never leave DragOverlay empty.
+
+14. All notification-firing code in reminderChecker.js must call
+    logNotification() before fireNotification() so history is always
+    recorded even if the notification is later dismissed.
+
+═══════════════════════════════════════════════════════════════
+SECTION 9 — TAILWIND CONFIGURATION EXTENSION
+═══════════════════════════════════════════════════════════════
+
+Extend tailwind.config.js with exactly these values:
+
+theme.extend.colors: {
+  'app-base'     : 'var(--bg-base)',
+  'app-surface'  : 'var(--bg-surface)',
+  'app-elevated' : 'var(--bg-elevated)',
+  'app-hover'    : 'var(--bg-hover)',
+  'app-border'   : 'var(--border)',
+  'app-accent'   : 'var(--accent)',
+  'app-primary'  : 'var(--text-primary)',
+  'app-muted'    : 'var(--text-muted)',
+  'app-faint'    : 'var(--text-faint)',
+}
+
+theme.extend.spacing: {
+  '0.5': '4px',  '1': '8px',  '1.5': '12px',
+  '2': '16px',   '2.5': '20px', '3': '24px',
+  '4': '32px',   '5': '40px', '6': '48px',
+  '8': '64px',   '10': '80px', '12': '96px',
+}
+
+theme.extend.fontSize: {
+  'xxs'  : ['10px', { lineHeight: '14px' }],
+  'xs'   : ['11px', { lineHeight: '16px' }],
+  'sm'   : ['12px', { lineHeight: '18px' }],
+  'base' : ['13px', { lineHeight: '20px' }],
+  'md'   : ['14px', { lineHeight: '21px' }],
+  'lg'   : ['16px', { lineHeight: '24px' }],
+  'xl'   : ['18px', { lineHeight: '28px' }],
+  '2xl'  : ['20px', { lineHeight: '30px' }],
+  '3xl'  : ['24px', { lineHeight: '36px' }],
+  '4xl'  : ['28px', { lineHeight: '40px' }],
+  '5xl'  : ['32px', { lineHeight: '44px' }],
+  '6xl'  : ['40px', { lineHeight: '52px' }],
+  '7xl'  : ['48px', { lineHeight: '60px' }],
+}
+
+theme.extend.animation: {
+  'shimmer'    : 'shimmer 1.5s infinite linear',
+  'float'      : 'float 3s infinite ease-in-out',
+  'pulse-glow' : 'pulseGlow 2s infinite ease-in-out',
+  'fire'       : 'fire 0.8s ease-out',
+  'xp-fill'    : 'xpFill 1s ease-out forwards',
+}
+
+theme.extend.keyframes: {
+  shimmer: {
+    '0%'  : { backgroundPosition: '200% 0' },
+    '100%': { backgroundPosition: '-200% 0' },
+  },
+  float: {
+    '0%, 100%': { transform: 'translateY(0px)' },
+    '50%'      : { transform: 'translateY(-6px)' },
+  },
+  pulseGlow: {
+    '0%, 100%': { boxShadow: '0 0 8px rgba(99,102,241,0.25)' },
+    '50%'      : { boxShadow: '0 0 24px rgba(99,102,241,0.6)' },
+  },
+  fire: {
+    '0%'  : { transform: 'scale(1)' },
+    '40%' : { transform: 'scale(1.35)' },
+    '70%' : { transform: 'scale(0.9)' },
+    '100%': { transform: 'scale(1)' },
+  },
+  xpFill: {
+    '0%'  : { width: 'var(--xp-from)' },
+    '100%': { width: 'var(--xp-to)' },
+  }
+}
+
+═══════════════════════════════════════════════════════════════
+SECTION 10 — FILE STRUCTURE
+═══════════════════════════════════════════════════════════════
+
+src/
+├── db/
+│   ├── database.js              — Dexie init, profile isolation
+│   ├── habits.db.js             — habit CRUD + bulk ops
+│   └── completions.db.js        — completion CRUD
+├── store/
+│   └── index.js                 — Zustand store
+├── utils/
+│   ├── LayoutEngine.js          — spacing, breakpoints, density rules
+│   ├── constants.js             — SECTIONS, SECTION_COLORS, SECTION_LABELS,
+│   │                              TIME_GROUPS, NAV_ITEMS, etc.
+│   ├── getSectionColors.js      — getSectionColor(), getSectionColors()
+│   ├── habitColors.js           — getGlobalAccentColor()
+│   ├── csvExport.js             — exportCompletionsCSV(), exportHabitsCSV()
+│   ├── notificationHistory.js   — logNotification(), getNotificationHistory()
+│   ├── streakFreeze.db.js       — freeze token system
+│   └── timeGrouping.js          — groupHabitsByTime()
+├── hooks/
+│   ├── useBackupReminder.js
+│   ├── useKeyboardShortcuts.js
+│   └── useNotificationChecker.js
+├── components/
+│   ├── layout/
+│   │   ├── Sidebar.jsx
+│   │   ├── TitleBar.jsx
+│   │   └── AppShell.jsx
+│   └── ui/
+│       ├── Button.jsx
+│       ├── ConfirmDialog.jsx
+│       ├── Tooltip.jsx
+│       ├── Toast.jsx
+│       ├── ToastContainer.jsx
+│       ├── Badge.jsx
+│       ├── Skeleton.jsx
+│       └── ThemeToggle.jsx
+└── screens/
+    ├── Tracker/                 — main tracker + all sub-components
+    ├── Statistics/              — stats, heatmap, streaks
+    ├── WeeklyReview/
+    ├── Gamification/
+    ├── Timer/
+    ├── Productivity/
+    ├── Archive/
+    └── Settings/
+
+═══════════════════════════════════════════════════════════════
+DELIVERABLE ORDER — IMPLEMENT IN THIS EXACT SEQUENCE:
+═══════════════════════════════════════════════════════════════
+
+Step 1 : tailwind.config.js — complete extension from Section 9
+Step 2 : src/index.css — all CSS variables (dark + light) + base styles
+         + custom scrollbar + text selection + font imports
+Step 3 : src/utils/LayoutEngine.js — spacing engine + breakpoint rules
+Step 4 : src/components/layout/TitleBar.jsx — Electron title bar
+Step 5 : src/components/layout/Sidebar.jsx — glassmorphism nav
+         with Framer Motion collapse + XP bar + theme toggle
+Step 6 : src/components/layout/AppShell.jsx — AnimatePresence router wrapper
+Step 7 : src/components/ui/ — all 8 primitive components
+         (Button, ConfirmDialog, Tooltip, Toast, ToastContainer,
+          Badge, Skeleton, ThemeToggle)
+Step 8 : src/screens/Tracker/ — full tracker screen + all sub-components
+         (DraggableHabitCard, SectionContainer, TimeGroupContainer,
+          DateNavigator, ProgressRing, TimelineBar, DailyNote,
+          DashboardWidget, DayTimer, SearchFilterBar, BulkEditBar,
+          QuickAddButton, HabitDetailDrawer, NotesTimeline,
+          EatTheFrogCard, RuleOfThreeCard, FocusBrainChecklist)
+Step 9 : src/screens/Statistics/ — StatisticsScreen + YearHeatmap
+         + StreakCalendar + HabitScore + ReportCard
+Step 10: src/screens/WeeklyReview/ — WeeklyReviewScreen
+Step 11: src/screens/Gamification/ — GamificationScreen + DailyChallengeCard
+         + XP system components
+Step 12: src/screens/Timer/ — TimerScreen + PomodoroTimer + Stopwatch
+Step 13: src/screens/Productivity/ — ProductivityScreen + WeekGrid
+         + DayDetailPanel
+Step 14: src/screens/Archive/ — ArchiveScreen
+Step 15: src/screens/Settings/ — SettingsScreen + all sub-panels
+         (SectionColorPicker, NotificationSettings,
+          NotificationHistoryPanel, SecuritySettings, DataSettings)
+Step 16: src/App.jsx — HashRouter + all routes + AnimatePresence
+Step 17: Electron main + preload — window controls IPC,
+         notification IPC, backup IPC, reminderChecker setup
+
+Begin with Step 1.
+Do not skip steps. Do not combine steps.
+After each step output the complete file contents ready to copy-paste.
+Confirm completion of each step before proceeding to the next.
+
+
+Here's the complete step-by-step process:
+
+---
+
+**Step 1 — Make sure electron-builder is installed**
+```powershell
+npm install --save-dev electron-builder
+```
+
+---
+
+**Step 2 — Check your package.json has the build config**
+
+Open `package.json` and make sure these exist:
+
+```json
+{
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "build": "vite build",
+    "build:electron": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.yourname.habittracker",
+    "productName": "HabitForge",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
+```
+
+---
+
+**Step 3 — Build the React app first**
+```powershell
+npm run build
+```
+Wait for it to finish completely.
+
+---
+
+**Step 4 — Build the Electron main process**
+```powershell
+npx electron-vite build
+```
+
+---
+
+**Step 5 — Package into EXE**
+```powershell
+npx electron-builder --win
+```
+
+---
+
+**Step 6 — Find your output**
+```
+your-project/
+└── release/
+    ├── HabitForge Setup 1.0.0.exe   ← installer
+    └── win-unpacked/
+        └── HabitForge.exe           ← portable, no install needed
+```
+
+---
+
+**How to use the EXE:**
+
+**Installer version** — Run `HabitForge Setup 1.0.0.exe`, it installs the app, creates a desktop shortcut, and adds it to Start Menu. Open like any normal Windows app.
+
+**Portable version** — Go into `release/win-unpacked/` and double-click `HabitForge.exe` directly. No installation, works from any folder or USB drive. All data is stored locally in IndexedDB on that machine.
+
+---
+
+**If you get errors:**
+
+| Error | Fix |
+|---|---|
+| `icon.ico not found` | Remove the `"icon"` line from package.json or add a real `.ico` file to `public/` |
+| `Cannot find dist-electron` | Run `npx electron-vite build` before electron-builder |
+| `App loads blank screen` | Check that `"main"` in package.json points to the correct built main file |
+| `electron-builder not found` | Run `npm install --save-dev electron-builder` again |
+
+
+
+
+
+
+
+
+
+i want to add a function about preordic tasks and wants to add a function Daily preordic tasks. in this daily preordic tasks the use have to set different times for all the iterations of this daily preordic task. like the maximum daily iteration must be 8. and the check list features of the website must cover this very well.
+also i want to create a email and password based login system add store all the data related to every specific user in local data based each and every thing. and set the timer of 3 hours to login again for signup the user have to signup with email password and confirm password options and a reset button.
